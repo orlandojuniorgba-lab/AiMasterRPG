@@ -1,0 +1,300 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no"/>
+  <meta name="theme-color" content="#080E1E"/>
+  <meta name="apple-mobile-web-app-capable" content="yes"/>
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"/>
+  <meta name="apple-mobile-web-app-title" content="AiMaster"/>
+  <title>AiMaster — Mestre de D&D 5e</title>
+  <link rel="manifest" href="manifest.json"/>
+  <link rel="apple-touch-icon" href="icons/icon-192.png"/>
+  <link rel="stylesheet" href="css/style.css"/>
+</head>
+<body>
+<div id="app">
+
+  <!-- ══ SPLASH ══ -->
+  <div id="s-title" class="screen active">
+    <canvas id="stars-canvas"></canvas>
+    <div class="logo-bg">
+      <svg class="cube-svg" width="106" height="106" viewBox="0 0 110 110" xmlns="http://www.w3.org/2000/svg">
+        <defs>
+          <linearGradient id="cg1" x1="0%" y1="0%" x2="100%" y2="100%">
+            <stop offset="0%" stop-color="#00E5FF"/><stop offset="60%" stop-color="#7B5FFF"/><stop offset="100%" stop-color="#BF00FF"/>
+          </linearGradient>
+          <linearGradient id="cg2" x1="0%" y1="0%" x2="100%" y2="100%">
+            <stop offset="0%" stop-color="#00CFFF" stop-opacity="0.7"/><stop offset="100%" stop-color="#9B6FFF" stop-opacity="0.7"/>
+          </linearGradient>
+          <filter id="glow"><feGaussianBlur stdDeviation="1.2" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter>
+        </defs>
+        <polygon points="55,8 88,27 55,46 22,27" fill="rgba(0,207,255,0.04)" stroke="url(#cg1)" stroke-width="1.5" stroke-linejoin="round"/>
+        <polygon points="22,27 55,46 55,82 22,63" fill="rgba(123,95,255,0.06)" stroke="url(#cg2)" stroke-width="1.5" stroke-linejoin="round"/>
+        <polygon points="88,27 55,46 55,82 88,63" fill="rgba(0,180,255,0.04)" stroke="url(#cg1)" stroke-width="1.5" stroke-linejoin="round"/>
+        <polygon points="55,8 88,27 88,63 55,82 22,63 22,27" fill="none" stroke="url(#cg1)" stroke-width="1.8" stroke-linejoin="round" filter="url(#glow)"/>
+        <g stroke="url(#cg1)" stroke-width="1.2" filter="url(#glow)">
+          <line x1="55" y1="8" x2="55" y2="46"/><line x1="22" y1="27" x2="55" y2="46"/><line x1="88" y1="27" x2="55" y2="46"/>
+          <line x1="55" y1="46" x2="55" y2="82"/><line x1="55" y1="46" x2="22" y2="63"/><line x1="55" y1="46" x2="88" y2="63"/>
+        </g>
+        <g stroke="#00CFFF" stroke-width="0.7" fill="none" opacity="0.6">
+          <polyline points="55,8 55,2 65,2"/><polyline points="88,27 96,27 96,20"/><polyline points="22,27 14,27 14,20"/>
+          <polyline points="55,82 55,90 45,90"/><polyline points="88,63 96,63 96,70"/><polyline points="22,63 14,63 14,70"/>
+        </g>
+        <g filter="url(#glow)">
+          <circle cx="55" cy="8" r="2.8" fill="#00E5FF"/><circle cx="88" cy="27" r="2.8" fill="#00D0FF"/>
+          <circle cx="22" cy="27" r="2.8" fill="#00D0FF"/><circle cx="55" cy="46" r="3.2" fill="#7B5FFF"/>
+          <circle cx="88" cy="63" r="2.8" fill="#9B6FFF"/><circle cx="22" cy="63" r="2.8" fill="#9B6FFF"/>
+          <circle cx="55" cy="82" r="2.8" fill="#BF00FF"/>
+        </g>
+        <line x1="22" y1="45" x2="88" y2="45" stroke="#7B5FFF" stroke-width="0.6" opacity="0.3"/>
+        <line x1="40" y1="30" x2="70" y2="65" stroke="#00CFFF" stroke-width="0.8" stroke-dasharray="3,4" opacity="0.35"/>
+      </svg>
+    </div>
+    <h1 class="t-main">AiMaster</h1>
+    <div class="t-sub">Motor D&amp;D 5e · IA Narrador</div>
+    <div class="t-line"></div>
+    <p class="t-desc">Raça, classe e antecedente moldam cada evento, teste e diálogo. O dado decide o destino.</p>
+    <button class="btn-start" onclick="goTo('s-char')">CRIAR PERSONAGEM</button>
+    <div class="ver-tag">MVP v0.6 · PWA · Motor Vivo</div>
+  </div>
+
+  <!-- ══ CONFIGURAR API ══ -->
+  <div id="s-api" class="screen">
+    <div class="api-wrap">
+      <div class="api-icon">🔑</div>
+      <h2 class="api-title">Chave de API</h2>
+      <p class="api-desc">Para ativar o Mestre IA, insira sua chave da Anthropic.<br>Ela fica salva apenas no seu dispositivo.</p>
+      <div class="api-field">
+        <label>Chave Anthropic</label>
+        <input type="password" id="api-key-input" placeholder="sk-ant-..."/>
+      </div>
+      <p class="api-link">Obtenha em: <strong>console.anthropic.com</strong></p>
+      <button class="btn-primary" onclick="saveApiKey()">SALVAR E CONTINUAR</button>
+      <button class="btn-secondary" onclick="goTo('s-char')">Pular (modo sem IA)</button>
+    </div>
+  </div>
+
+  <!-- ══ CRIAÇÃO DE PERSONAGEM ══ -->
+  <div id="s-char" class="screen">
+    <div class="screen-header">
+      <div class="sec-hdr">⚔ Forja do Herói</div>
+    </div>
+    <div class="screen-body">
+      <div class="char-grid">
+        <div class="cf full">
+          <label>Nome do Herói</label>
+          <input type="text" id="inp-name" placeholder="Seu nome na história..."/>
+        </div>
+        <div class="cf">
+          <label>Raça</label>
+          <select id="inp-race" onchange="updatePreview()">
+            <option>Humano</option><option>Elfo</option><option>Meio-Elfo</option><option>Anão</option>
+            <option>Halfling</option><option>Gnomo</option><option>Meio-Orc</option><option>Tiefling</option><option>Draconato</option>
+          </select>
+        </div>
+        <div class="cf">
+          <label>Classe</label>
+          <select id="inp-class" onchange="updatePreview()">
+            <option>Guerreiro</option><option>Mago</option><option>Ladino</option><option>Clérigo</option>
+            <option>Bardo</option><option>Paladino</option><option>Druida</option><option>Ranger</option>
+            <option>Bárbaro</option><option>Feiticeiro</option>
+          </select>
+        </div>
+        <div class="cf">
+          <label>Antecedente</label>
+          <select id="inp-bg" onchange="updatePreview()">
+            <option>Forasteiro</option><option>Nobre</option><option>Sábio</option><option>Criminoso</option>
+            <option>Herói do Povo</option><option>Soldado</option>
+          </select>
+        </div>
+        <div class="cf">
+          <label>Alinhamento</label>
+          <select id="inp-align">
+            <option>Leal e Bom</option><option>Neutro e Bom</option><option>Caótico e Bom</option>
+            <option>Leal e Neutro</option><option>Neutro</option><option>Caótico e Mau</option>
+          </select>
+        </div>
+      </div>
+
+      <!-- Preview de Perfil -->
+      <div id="profile-preview">
+        <div class="pp-header">
+          <div class="pp-avatar" id="pp-av">⚔️</div>
+          <div>
+            <div class="pp-name" id="pp-name">Guerreiro Humano</div>
+            <div class="pp-arch" id="pp-arch">Forasteiro das estradas</div>
+          </div>
+        </div>
+        <div class="pp-tags" id="pp-tags"></div>
+        <div class="pp-bonuses" id="pp-bonuses"></div>
+      </div>
+
+      <!-- Atributos -->
+      <div class="sec-hdr" style="margin-top:4px">🎲 Atributos</div>
+      <div class="stats-row">
+        <div class="sb"><div class="sn">FOR</div><div class="sv" id="s-str">—</div><div class="sm" id="m-str">+0</div></div>
+        <div class="sb"><div class="sn">DES</div><div class="sv" id="s-dex">—</div><div class="sm" id="m-dex">+0</div></div>
+        <div class="sb"><div class="sn">CON</div><div class="sv" id="s-con">—</div><div class="sm" id="m-con">+0</div></div>
+        <div class="sb"><div class="sn">INT</div><div class="sv" id="s-int">—</div><div class="sm" id="m-int">+0</div></div>
+        <div class="sb"><div class="sn">SAB</div><div class="sv" id="s-wis">—</div><div class="sm" id="m-wis">+0</div></div>
+        <div class="sb"><div class="sn">CAR</div><div class="sv" id="s-cha">—</div><div class="sm" id="m-cha">+0</div></div>
+      </div>
+      <button class="btn-roll" onclick="rollStats()">🎲 ROLAR (4d6, descarta o menor)</button>
+      <button class="btn-primary" style="margin-top:8px" onclick="startAdventure()">INICIAR AVENTURA →</button>
+    </div>
+  </div>
+
+  <!-- ══ TELA DE JOGO ══ -->
+  <div id="s-game" class="screen game-screen">
+
+    <!-- Barra de progresso IA -->
+    <div class="thinking-bar" id="thinking-bar"></div>
+
+    <!-- Cena de ambiente -->
+    <div class="hdr-scene">
+      <div class="moon"></div>
+      <div class="ia-badge">
+        <div class="ia-dot" id="ia-dot"></div>
+        <span id="ia-lbl">IA ATIVA</span>
+      </div>
+      <svg class="forest-svg" viewBox="0 0 390 56" xmlns="http://www.w3.org/2000/svg" preserveAspectRatio="none">
+        <polygon points="0,56 0,34 18,20 36,31 55,11 74,27 90,7 108,21 125,5 143,19 160,9 178,23 195,13 213,27 230,6 248,21 265,14 283,29 300,17 318,31 335,19 353,33 370,21 390,27 390,56" fill="#0A1505" opacity="0.88"/>
+        <polygon points="0,56 0,42 15,31 30,43 48,27 65,39 82,21 100,35 118,25 136,39 153,29 170,43 188,31 205,45 222,27 240,41 257,33 274,47 292,35 310,49 327,37 344,51 362,39 390,45 390,56" fill="#152008"/>
+      </svg>
+    </div>
+
+    <!-- Strip do personagem -->
+    <div class="char-strip">
+      <div class="portrait" id="g-av">⚔️</div>
+      <div class="char-info">
+        <div class="c-name" id="g-nm">Herói</div>
+        <div class="c-meta" id="g-mt">Nível 1</div>
+        <div class="bars">
+          <div class="bar-row">
+            <span class="bar-lbl">PV</span>
+            <div class="bar-track"><div class="bar-fill hp" id="bar-hp" style="width:100%"></div></div>
+            <span class="bar-val" id="g-hp-txt">10/10</span>
+          </div>
+          <div class="bar-row">
+            <span class="bar-lbl">MP</span>
+            <div class="bar-track"><div class="bar-fill mp" id="bar-mp" style="width:100%"></div></div>
+            <span class="bar-val" id="g-mp-txt">2/2</span>
+          </div>
+        </div>
+      </div>
+      <div class="gold-pill">🪙 <span id="g-gd">50</span></div>
+    </div>
+
+    <div class="narr-border"></div>
+
+    <!-- Área narrativa -->
+    <div class="narr" id="narr"></div>
+
+    <!-- Área de ações -->
+    <div class="actions-wrap">
+      <div class="acts-lbl">— O QUE VOCÊ FAZ? —</div>
+      <div class="act-grid">
+        <button class="act-btn" id="ab1" onclick="doAct('Examinar os arredores')">
+          <span class="a-icon">👁️</span><span class="a-title">Examinar</span><span class="a-hint">Percepção/Investigação</span>
+        </button>
+        <button class="act-btn" id="ab2" onclick="doAct('Seguir em frente')">
+          <span class="a-icon">🚶</span><span class="a-title">Avançar</span><span class="a-hint">Seguir a missão</span>
+        </button>
+        <button class="act-btn" id="ab3" onclick="doAct('Descansar e recuperar forças')">
+          <span class="a-icon">🏕️</span><span class="a-title">Descansar</span><span class="a-hint">Recupera PV e feitiços</span>
+        </button>
+        <button class="act-btn" id="ab4" onclick="doAct('Procurar um Mercador')">
+          <span class="a-icon">🛒</span><span class="a-title">Mercador</span><span class="a-hint" id="merch-hint">Sobrevivência CD 12</span>
+        </button>
+      </div>
+      <div class="free-row">
+        <input class="free-in" id="free-in" type="text" placeholder="Ação livre — descreva o que faz..."/>
+        <button class="free-send" id="free-send" onclick="sendFree()">➤</button>
+      </div>
+    </div>
+
+    <!-- Footer com stats -->
+    <div class="footer-bar">
+      <div class="footer-stats">
+        <span class="fstat">CA <span id="f-ca">—</span></span>
+        <span class="fstat">FOR <span id="f-str">—</span></span>
+        <span class="fstat">DES <span id="f-dex">—</span></span>
+        <span class="fstat">SAB <span id="f-wis">—</span></span>
+      </div>
+      <button class="fab" id="fab" onclick="toggleFab()">⚙</button>
+      <div class="fab-menu" id="fab-menu">
+        <button class="fab-item" onclick="openMo('mo-shop')"><span>💎</span><span><span class="fi-t">Comprar Créditos</span><span class="fi-s">Ouro real para aventura</span></span></button>
+        <button class="fab-item" onclick="openMo('mo-rep')"><span>🏅</span><span><span class="fi-t">Reputação</span><span class="fi-s">Nível de fidelidade</span></span></button>
+        <button class="fab-item" onclick="openMo('mo-char')"><span>📜</span><span><span class="fi-t">Ficha do Herói</span><span class="fi-s">Atributos e perfil</span></span></button>
+        <button class="fab-item" onclick="openMo('mo-api')"><span>🔑</span><span><span class="fi-t">Chave de API</span><span class="fi-s">Configurar Mestre IA</span></span></button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ══ MODAL LOJA ══ -->
+  <div class="mo" id="mo-shop"><div class="ms">
+    <div class="mt">💎 Comprar Créditos <button class="mc" onclick="closeMo('mo-shop')">×</button></div>
+    <p class="mo-note">1 Crédito = 10 Peças de Ouro (GP)</p>
+    <div class="sp-pack"><div><div class="sp-nm">Bolsa do Viajante</div><div class="sp-cr">10 Créditos → 100 GP</div><div class="sp-pr">R$ 4,90</div></div><button class="btn-buy">COMPRAR</button></div>
+    <div class="sp-pack"><div><div class="sp-nm">Tesouro do Negociante</div><div class="sp-cr">50 Créditos → 500 GP</div><div class="sp-pr">R$ 19,90 · melhor valor</div></div><button class="btn-buy">COMPRAR</button></div>
+    <div class="sp-pack featured"><div><div class="sp-nm">⭐ Cofre do Patrono</div><div class="sp-cr">100 Créditos → 1000 GP</div><div class="sp-pr">R$ 34,90 · bônus rep</div></div><button class="btn-buy">COMPRAR</button></div>
+    <p class="mo-note">⚠ Role Sobrevivência para encontrar Mercador (CD 12/17/25)</p>
+  </div></div>
+
+  <!-- ══ MODAL REPUTAÇÃO ══ -->
+  <div class="mo" id="mo-rep"><div class="ms">
+    <div class="mt">🏅 Reputação <button class="mc" onclick="closeMo('mo-rep')">×</button></div>
+    <div class="rep-bar-wrap">
+      <div class="rep-current" id="rep-display">0 pontos</div>
+      <div class="rep-track"><div class="rep-fill" id="rep-fill" style="width:0%"></div></div>
+    </div>
+    <div class="rt active"><div class="rn">🧳 Viajante (0–100)</div><div class="rb">Preço normal</div></div>
+    <div class="rt"><div class="rn">🤝 Negociante (101–500)</div><div class="rb">5% desconto</div></div>
+    <div class="rt"><div class="rn">🏛 Patrono (501–1500)</div><div class="rb">10% desconto · CD –2</div></div>
+    <div class="rt"><div class="rn">💼 Sócio (1501+)</div><div class="rb">15% desconto · Itens raros</div></div>
+    <p class="mo-note">Compras reais geram muito mais reputação.</p>
+  </div></div>
+
+  <!-- ══ MODAL FICHA ══ -->
+  <div class="mo" id="mo-char"><div class="ms">
+    <div class="mt">📜 Ficha Completa <button class="mc" onclick="closeMo('mo-char')">×</button></div>
+    <div class="sheet-grid">
+      <div><div class="sf-lbl">Nome</div><div class="sf-val" id="sh-nm">—</div></div>
+      <div><div class="sf-lbl">Raça · Classe</div><div class="sf-val" id="sh-cl">—</div></div>
+      <div><div class="sf-lbl">CA</div><div class="sf-val big ca-col" id="sh-ca">—</div></div>
+      <div><div class="sf-lbl">PV Máx</div><div class="sf-val big hp-col" id="sh-hp">—</div></div>
+    </div>
+    <div class="stats-row" id="sh-stats"></div>
+    <div class="sec-hdr" style="margin-top:8px">PERFIL ATIVO</div>
+    <div id="sh-profile-tags" class="pp-tags"></div>
+    <div id="sh-profile-bonuses" class="pp-bonuses" style="margin-top:6px"></div>
+  </div></div>
+
+  <!-- ══ MODAL API ══ -->
+  <div class="mo" id="mo-api"><div class="ms">
+    <div class="mt">🔑 Chave de API <button class="mc" onclick="closeMo('mo-api')">×</button></div>
+    <p class="mo-note">Sua chave fica salva apenas neste dispositivo (localStorage).</p>
+    <div class="api-field">
+      <label>Chave Anthropic</label>
+      <input type="password" id="api-key-modal" placeholder="sk-ant-..."/>
+    </div>
+    <button class="btn-primary" onclick="saveApiKeyModal()">SALVAR</button>
+    <p class="api-link">Obtenha em: <strong>console.anthropic.com</strong></p>
+  </div></div>
+
+</div>
+
+<script src="js/profiles.js"></script>
+<script src="js/engine.js"></script>
+<script src="js/ai.js"></script>
+<script src="js/app.js"></script>
+<script>
+  if ('serviceWorker' in navigator) {
+    window.addEventListener('load', () => {
+      navigator.serviceWorker.register('sw.js').catch(()=>{});
+    });
+  }
+</script>
+</body>
+</html>
